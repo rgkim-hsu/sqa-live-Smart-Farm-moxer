@@ -22,7 +22,6 @@ import {
 } from "../ui/select";
 import { Measurement } from "types/measurement";
 import { Disease } from "types/disease";
-import { usePlantDetailsActions } from "../../hooks/usePlantDetailsActions";
 
 interface PlantDetailsProps {
   plant: Plant;
@@ -39,12 +38,12 @@ const noop = () => {};
 
 const PlantDetails: React.FC<PlantDetailsProps> = ({
   plant,
-  onUpdate,
+  onUpdate = noop,
   onAddMeasurement,
-  onUpdateMeasurement,
+  onUpdateMeasurement = noop,
   onDeleteMeasurement = noop,
   onAddDisease,
-  onUpdateDisease,
+  onUpdateDisease = noop,
   onDeleteDisease = noop,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -55,8 +54,6 @@ const PlantDetails: React.FC<PlantDetailsProps> = ({
   );
   const [showDiseaseForm, setShowDiseaseForm] = useState(false);
   const { addToast } = useToast();
-  const { updatePlant, updateMeasurement, updateDisease } =
-    usePlantDetailsActions({ onUpdate, onUpdateMeasurement, onUpdateDisease });
 
   // Use only the fields allowed for editing.
   const [editedPlant, setEditedPlant] = useState<Partial<Plant>>({
@@ -97,7 +94,7 @@ const PlantDetails: React.FC<PlantDetailsProps> = ({
     try {
       const sanitizedData = getSanitizedPlantData({ ...plant, ...editedPlant });
       // Call onUpdate with the merged data.
-      await updatePlant({ ...plant, ...sanitizedData });
+      await onUpdate({ ...plant, ...sanitizedData });
       setIsEditing(false);
       addToast({
         title: "Plant Updated",
@@ -116,7 +113,7 @@ const PlantDetails: React.FC<PlantDetailsProps> = ({
 
   const handleWaterPlant = useCallback(async () => {
     try {
-      await updatePlant({ ...plant, lastWatered: new Date().toISOString() });
+      await onUpdate({ ...plant, lastWatered: new Date().toISOString() });
       addToast({
         title: "Plant Watered",
         description: "Watering schedule has been updated.",
@@ -129,7 +126,7 @@ const PlantDetails: React.FC<PlantDetailsProps> = ({
         variant: "destructive",
       });
     }
-  }, [plant, updatePlant, addToast]);
+  }, [plant, onUpdate, addToast]);
 
   const getDaysSinceWatering = () => {
     if (!plant.lastWatered) return null;
@@ -519,7 +516,7 @@ const PlantDetails: React.FC<PlantDetailsProps> = ({
               id: measurementToEdit.id,
               plantId: plant.id,
             };
-            await updateMeasurement(updatedMeasurement);
+            await onUpdateMeasurement(updatedMeasurement);
             setMeasurementToEdit(null);
           }}
           plantId={plant.id}
@@ -554,7 +551,7 @@ const PlantDetails: React.FC<PlantDetailsProps> = ({
               id: diseaseToEdit.id,
               plantId: plant.id,
             };
-            await updateDisease(updatedDisease);
+            await onUpdateDisease(updatedDisease);
             setDiseaseToEdit(null);
           }}
           plantId={plant.id}
